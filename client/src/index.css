@@ -1,108 +1,210 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================
+   UNPACK AI — GLOBAL DESIGN TOKENS
+   ========================================================= */
+
 :root {
-  --bg: #F3F4F0;
-  --panel: #FFFFFF;
-  --ink: #1C2321;
-  --muted: #5B6660;
-  --border: #DADDD5;
-  --primary: #3E5C76;
-  --primary-dark: #2C4257;
-  --accent: #C1793D;
-  --accent-soft: #F3E3D1;
-  --danger: #B4433B;
-  --radius: 6px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  /* Main backgrounds */
+  --cream: #F7F3EA;
+  --paper: #FCFAF5;
+
+  /* Text */
+  --ink: #123326;
+  --muted: #60766B;
+
+  /* Borders */
+  --line: #D8DED4;
+
+  /* Brand greens */
+  --forest: #0F3B2A;
+  --forest-2: #174A36;
+  --sage: #A9C4A5;
+
+  /* Brand orange */
+  --orange: #FF5A1F;
+  --orange-soft: #FFE3D6;
+
+  /* Error / validation */
+  --error: #9B351F;
+  --error-bg: #FFF0EA;
+  --error-border: #F2B8A5;
+
+  /* Typography */
+  --font: "IBM Plex Sans", system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-* { box-sizing: border-box; }
+
+/* =========================================================
+   GLOBAL RESET
+   ========================================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-width: 320px;
+  background: var(--cream);
   color: var(--ink);
   font-family: var(--font);
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
-
-.navbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 32px; border-bottom: 1px solid var(--border); background: var(--panel);
-}
-.navbar .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
-.navbar nav { display: flex; gap: 20px; align-items: center; }
-.navbar a { color: var(--muted); text-decoration: none; font-size: 0.92rem; }
-.navbar a.active, .navbar a:hover { color: var(--primary); }
-.navbar button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.92rem; }
-
-.page { max-width: 780px; margin: 0 auto; padding: 40px 24px 80px; width: 100%; }
-.page-narrow { max-width: 420px; }
-
-h1 { font-size: 1.5rem; margin: 0 0 6px; }
-h2 { font-size: 1.15rem; margin: 0 0 12px; }
-.subtitle { color: var(--muted); margin: 0 0 28px; font-size: 0.95rem; }
-
-.panel {
-  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 24px;
-}
-.panel + .panel { margin-top: 16px; }
-
-label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; margin-top: 16px; }
-label:first-child { margin-top: 0; }
-
-input[type="text"], input[type="email"], input[type="password"], textarea, select {
-  width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius);
-  font-family: var(--font); font-size: 0.95rem; color: var(--ink); background: #fff;
-}
-textarea { min-height: 140px; resize: vertical; }
-input:focus, textarea:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
-
-.row { display: flex; gap: 16px; }
-.row > * { flex: 1; }
-
-button.primary {
-  background: var(--primary); color: #fff; border: none; padding: 10px 20px;
-  border-radius: var(--radius); font-size: 0.95rem; cursor: pointer; margin-top: 20px;
-}
-button.primary:hover { background: var(--primary-dark); }
-button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
-
-button.ghost {
-  background: none; border: 1px solid var(--border); color: var(--muted);
-  padding: 6px 12px; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;
-}
-button.ghost:hover { border-color: var(--danger); color: var(--danger); }
-
-.error-banner {
-  background: #FBEAE8; color: var(--danger); border: 1px solid #EFC9C4;
-  padding: 10px 14px; border-radius: var(--radius); font-size: 0.88rem; margin-bottom: 16px;
+button,
+a,
+textarea,
+input,
+select {
+  font: inherit;
 }
 
-.result-section { margin-top: 18px; }
-.result-section h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 8px; }
-.result-section p { margin: 0; }
-
-.term-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.term-chip {
-  background: var(--accent-soft); border: 1px solid #E7C9A6; border-radius: 999px;
-  padding: 6px 12px; font-size: 0.85rem; display: flex; align-items: center; gap: 8px;
+button {
+  cursor: pointer;
 }
-.term-chip .save-btn { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 0.78rem; text-decoration: underline; padding: 0; }
-.term-chip strong { color: var(--ink); }
 
-.example-list { margin: 0; padding-left: 18px; }
-.example-list li { margin-bottom: 6px; }
-
-.history-item, .term-item {
-  display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
-  padding: 16px 0; border-bottom: 1px solid var(--border);
+button:disabled {
+  cursor: not-allowed;
 }
-.history-item:last-child, .term-item:last-child { border-bottom: none; }
-.history-item .meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-.history-item .snippet { font-size: 0.92rem; color: var(--ink); }
 
-.empty-state { color: var(--muted); font-size: 0.92rem; padding: 24px 0; text-align: center; }
 
-.link { color: var(--primary); }
-.form-footer { margin-top: 20px; font-size: 0.88rem; color: var(--muted); }
+/* =========================================================
+   TEXT SELECTION
+   ========================================================= */
+
+::selection {
+  background: var(--orange);
+  color: white;
+}
+
+
+/* =========================================================
+   LINKS
+   ========================================================= */
+
+a {
+  color: inherit;
+}
+
+
+/* =========================================================
+   NAVIGATION UNDERLINE
+   ========================================================= */
+
+.nav-underline {
+  position: relative;
+}
+
+.nav-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -7px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--orange);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease;
+}
+
+.nav-underline:hover::after,
+.nav-underline:focus-visible::after {
+  transform: scaleX(1);
+}
+
+
+/* =========================================================
+   EYEBROW / SMALL UPPERCASE LABELS
+   ========================================================= */
+
+.eyebrow {
+  font-size: 0.72rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+
+/* =========================================================
+   AUTHENTICATION / FORM DEFAULTS
+   ========================================================= */
+
+input,
+textarea {
+  color: var(--ink);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #809087;
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+}
+
+
+/* =========================================================
+   CUSTOM SCROLLBAR
+   ========================================================= */
+
+::-webkit-scrollbar {
+  width: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--cream);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--sage);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--forest-2);
+}
+
+
+/* =========================================================
+   ACCESSIBILITY — KEYBOARD FOCUS
+   ========================================================= */
+
+:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -7,6 +7,7 @@ import Register from './pages/Register.jsx';
 import Workspace from './pages/Workspace.jsx';
 import History from './pages/History.jsx';
 import SavedTerms from './pages/SavedTerms.jsx';
+import Home from './pages/Home.jsx';
 
 export default function App() {
   return (
@@ -15,9 +16,10 @@ export default function App() {
         <div className="app-shell">
           <Navbar />
           <Routes>
+            <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-            <Route path="/" element={<ProtectedRoute><Workspace /></ProtectedRoute>} />
+            <Route path="/workspace" element={<ProtectedRoute><Workspace /></ProtectedRoute>} />
             <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
             <Route path="/saved-terms" element={<ProtectedRoute><SavedTerms /></ProtectedRoute>} />
           </Routes>

@@ -1,10 +1,8 @@
-import { useState } from 'react';
-import {
-  ArrowRight,
-  FileText,
-  Sparkles,
-  ChevronDown,
-} from 'lucide-react';
+import { useState } from "react";
+import { ArrowRight, FileText, Sparkles, ChevronDown, X } from "lucide-react";
+import PdfUpload from "./pdfUpload.jsx";
+
+const MAX_CHARS = 20000;
 
 /*
  * IMPORTANT:
@@ -23,18 +21,13 @@ import {
  * Project Learning
  */
 
-const LEVELS = [
-  'Beginner',
-  'Intermediate',
-  'Developer',
-  'Expert',
-];
+const LEVELS = ["Beginner", "Intermediate", "Developer", "Expert"];
 
 const PURPOSES = [
-  'General Understanding',
-  'Study',
-  'Interview Preparation',
-  'Project Learning',
+  "General Understanding",
+  "Study",
+  "Interview Preparation",
+  "Project Learning",
 ];
 
 export default function ExplanationForm({
@@ -45,34 +38,49 @@ export default function ExplanationForm({
   /*
    * Defaults must also be valid backend values.
    */
-  const [inputText, setInputText] = useState('');
-  const [level, setLevel] = useState('Intermediate');
-  const [purpose, setPurpose] = useState('Study');
+  const [inputText, setInputText] = useState("");
+  const [level, setLevel] = useState("Intermediate");
+  const [purpose, setPurpose] = useState("Study");
+
+  const [source, setSource] = useState(null);
+
+  function handleExtracted(data) {
+    if (
+      inputText.trim() &&
+      !window.confirm("Replace the current text with the PDF contents?")
+    ) {
+      return;
+    }
+    setInputText(data.text);
+    setSource({
+      filename: data.filename,
+      pageCount: data.page_count,
+      truncated: data.truncated,
+      originalChars: data.original_char_count,
+    });
+  }
+
+  function handleTextChange(value) {
+    setInputText(value);
+    if (!value.trim()) setSource(null);
+  }
+
+  const tooLong = inputText.length > MAX_CHARS;
 
   function handleSubmit(e) {
     e.preventDefault();
 
-    if (!inputText.trim() || loading) {
-      return;
-    }
+    if (!inputText.trim() || loading || tooLong) return;
 
-    /*
-     * These values are sent directly to the backend.
-     *
-     * Example:
-     * {
-     *   input_text: "...",
-     *   level: "Developer",
-     *   purpose: "Project Learning"
-     * }
-     *
-     * The backend/AI service can then use these values
-     * to determine how the explanation should be generated.
-     */
     onSubmit({
       input_text: inputText,
       level,
       purpose,
+      ...(source && {
+        source_type: "pdf",
+        source_filename: source.filename,
+        page_count: source.pageCount,
+      }),
     });
   }
 
@@ -80,16 +88,14 @@ export default function ExplanationForm({
     <form
       onSubmit={handleSubmit}
       className={`relative overflow-hidden rounded-2xl border border-white/10 bg-forest p-5 text-white shadow-soft sm:p-6 ${
-        compact ? 'space-y-5' : 'space-y-6'
+        compact ? "space-y-5" : "space-y-6"
       }`}
     >
-
       {/* =====================================================
           DECORATIVE BACKGROUND
       ===================================================== */}
 
       <div className="pointer-events-none absolute -right-16 -top-16 h-36 w-36 rounded-full bg-orange/10 blur-2xl" />
-
 
       {/* =====================================================
           TEXT LABEL
@@ -100,11 +106,8 @@ export default function ExplanationForm({
           <FileText size={16} />
         </span>
 
-        <span className="eyebrow text-white/70">
-          Paste dense text
-        </span>
+        <span className="eyebrow text-white/70">Paste dense text</span>
       </div>
-
 
       {/* =====================================================
           TEXTAREA
@@ -115,16 +118,56 @@ export default function ExplanationForm({
           id="text"
           rows={compact ? 5 : 8}
           value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
+          onChange={(e) => handleTextChange(e.target.value)}
           placeholder="Paste an abstract, API reference, contract clause, or job description..."
           className="w-full resize-none rounded-xl border border-white/15 bg-forest-2 px-4 py-4 text-[15px] leading-6 text-white outline-none transition-all placeholder:text-white/35 focus:border-orange/70 focus:ring-4 focus:ring-orange/10"
         />
 
-        <span className="pointer-events-none absolute bottom-3 right-3 text-[10px] uppercase tracking-wider text-white/25">
-          {inputText.length} chars
+        <span
+          className={`pointer-events-none absolute bottom-3 right-3 text-[10px] uppercase tracking-wider ${tooLong ? "text-[#ffb4a0]" : "text-white/25"}`}
+        >
+          {inputText.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
         </span>
       </div>
 
+      <PdfUpload onExtracted={handleExtracted} disabled={loading} />
+
+      {source && (
+        <div className="relative space-y-2">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-white/10 px-4 py-2.5 text-sm">
+            <span className="flex min-w-0 items-center gap-2">
+              <FileText size={15} className="shrink-0 text-orange" />
+              <span className="truncate font-semibold">{source.filename}</span>
+              <span className="shrink-0 text-white/50">
+                · {source.pageCount} pages
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setSource(null)}
+              aria-label="Remove PDF source"
+              className="text-white/50 transition-colors hover:text-white"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          {source.truncated && (
+            <p className="text-xs leading-5 text-[#ffd9a8]">
+              This PDF has about {source.originalChars.toLocaleString()}{" "}
+              characters, so only the first {MAX_CHARS.toLocaleString()} were
+              loaded. Review the text before unpacking.
+            </p>
+          )}
+        </div>
+      )}
+
+      {tooLong && (
+        <p role="alert" className="text-xs text-[#ffb4a0]">
+          Text is over the {MAX_CHARS.toLocaleString()} character limit. Shorten
+          it to continue.
+        </p>
+      )}
 
       {/* =====================================================
           LEVEL + PURPOSE
@@ -132,7 +175,6 @@ export default function ExplanationForm({
       ===================================================== */}
 
       <div className="relative grid grid-cols-1 gap-5 sm:grid-cols-2">
-
         <SelectField
           label="Explanation level"
           value={level}
@@ -146,9 +188,7 @@ export default function ExplanationForm({
           options={PURPOSES}
           onChange={setPurpose}
         />
-
       </div>
-
 
       {/* =====================================================
           UNPACK BUTTON
@@ -156,14 +196,12 @@ export default function ExplanationForm({
 
       <button
         type="submit"
-        disabled={loading || !inputText.trim()}
+        disabled={loading || !inputText.trim() || tooLong}
         className="group flex w-full items-center justify-center gap-2 rounded-full bg-orange px-5 py-3.5 text-sm font-bold text-white shadow-orange transition-all hover:-translate-y-0.5 hover:bg-[#e94d16] disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-45 disabled:shadow-none"
       >
         <Sparkles size={16} />
 
-        <span>
-          {loading ? 'Unpacking...' : 'Unpack it'}
-        </span>
+        <span>{loading ? "Unpacking..." : "Unpack it"}</span>
 
         {!loading && (
           <ArrowRight
@@ -176,17 +214,11 @@ export default function ExplanationForm({
   );
 }
 
-
 /* =========================================================
    DROPDOWN COMPONENT
    ========================================================= */
 
-function SelectField({
-  label,
-  value,
-  options,
-  onChange,
-}) {
+function SelectField({ label, value, options, onChange }) {
   return (
     <div>
       <label className="mb-2 block text-[10px] font-bold uppercase tracking-[0.14em] text-white/55">
@@ -194,7 +226,6 @@ function SelectField({
       </label>
 
       <div className="relative">
-
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -215,7 +246,6 @@ function SelectField({
           size={17}
           className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-white/60"
         />
-
       </div>
     </div>
   );

@@ -28,5 +28,23 @@ CREATE TABLE IF NOT EXISTS saved_terms (
   created_at      TIMESTAMP DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS follow_up_questions (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  explanation_id  UUID NOT NULL REFERENCES explanations(id) ON DELETE CASCADE,
+  user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question        TEXT NOT NULL,
+  answer          TEXT NOT NULL,
+  created_at      TIMESTAMP DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_followups_explanation ON follow_up_questions(explanation_id);
+
 CREATE INDEX IF NOT EXISTS idx_explanations_user ON explanations(user_id);
 CREATE INDEX IF NOT EXISTS idx_saved_terms_user ON saved_terms(user_id);
+
+
+-- ALTER TABLE explanations
+--   ADD COLUMN IF NOT EXISTS source_type VARCHAR(10) NOT NULL DEFAULT 'text'
+--     CHECK (source_type IN ('text', 'pdf')),
+--   ADD COLUMN IF NOT EXISTS source_filename VARCHAR(255),
+--   ADD COLUMN IF NOT EXISTS page_count INTEGER;

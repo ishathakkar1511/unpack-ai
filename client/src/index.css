@@ -208,3 +208,14 @@ textarea:focus {
     scroll-behavior: auto !important;
   }
 }
+
+/* TEMP DEBUG */
+body {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+#root {
+  opacity: 1 !important;
+  filter: none !important;
+}

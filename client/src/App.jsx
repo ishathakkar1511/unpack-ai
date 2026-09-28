@@ -8,6 +8,8 @@ import Workspace from './pages/Workspace.jsx';
 import History from './pages/History.jsx';
 import SavedTerms from './pages/SavedTerms.jsx';
 import Home from './pages/Home.jsx';
+import ExplanationChat from './pages/ExpanationChat.jsx';
+
 
 export default function App() {
   return (
@@ -22,6 +24,7 @@ export default function App() {
             <Route path="/workspace" element={<ProtectedRoute><Workspace /></ProtectedRoute>} />
             <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
             <Route path="/saved-terms" element={<ProtectedRoute><SavedTerms /></ProtectedRoute>} />
+            <Route path="/explanations/:id/chat" element={<ProtectedRoute><ExplanationChat /></ProtectedRoute>} />
           </Routes>
         </div>
       </BrowserRouter>

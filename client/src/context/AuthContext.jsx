@@ -16,10 +16,24 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
+  // No longer logs the user in - the account is unverified until the OTP step.
+  // Returns the response data so the Register page knows where to send the user next.
   async function register(name, email, password) {
     const res = await api.post('/auth/register', { name, email, password });
+    return res.data;
+  }
+
+  // This is the new "real" login moment for a freshly registered account -
+  // a correct code is what actually issues the token now.
+  async function verifyOtp(email, code) {
+    const res = await api.post('/auth/verify-otp', { email, code });
     localStorage.setItem('unpackai_token', res.data.token);
     setUser(res.data.user);
+  }
+
+  async function resendOtp(email) {
+    const res = await api.post('/auth/resend-otp', { email });
+    return res.data;
   }
 
   async function login(email, password) {
@@ -34,7 +48,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, register, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, register, verifyOtp, resendOtp, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

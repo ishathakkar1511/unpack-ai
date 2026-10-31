@@ -1,16 +1,16 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { useAuth } from "../context/AuthContext.jsx";
 
 const COLORS = {
-  cream: '#F6F2E8',
-  green: '#0E3B25',
-  greenText: '#103C27',
-  muted: '#49685B',
-  border: '#CCD3C8',
-  orange: '#FF5A1F',
-  white: '#FDFBF5',
+  cream: "#F6F2E8",
+  green: "#0E3B25",
+  greenText: "#103C27",
+  muted: "#49685B",
+  border: "#CCD3C8",
+  orange: "#FF5A1F",
+  white: "#FDFBF5",
 };
 
 export function Brand() {
@@ -40,19 +40,15 @@ export function Brand() {
 export function Field({
   id,
   label,
-  type = 'text',
+  type = "text",
   value,
   onChange,
   required,
   minLength,
-  placeholder = '',
+  placeholder = "",
 }) {
   return (
-    <label
-      htmlFor={id}
-      className="block"
-      style={{ color: COLORS.greenText }}
-    >
+    <label htmlFor={id} className="block" style={{ color: COLORS.greenText }}>
       <span className="text-[15px] font-semibold">{label}</span>
 
       <input
@@ -65,11 +61,11 @@ export function Field({
         minLength={minLength}
         placeholder={placeholder}
         autoComplete={
-          type === 'password'
-            ? 'current-password'
-            : type === 'email'
-              ? 'email'
-              : 'off'
+          type === "password"
+            ? "current-password"
+            : type === "email"
+              ? "email"
+              : "off"
         }
         className="
           mt-2.5
@@ -96,7 +92,7 @@ export function Field({
         }}
         onBlur={(e) => {
           e.currentTarget.style.borderColor = COLORS.border;
-          e.currentTarget.style.boxShadow = 'none';
+          e.currentTarget.style.boxShadow = "none";
         }}
       />
     </label>
@@ -133,7 +129,7 @@ function AuthQuotePanel({ register = false }) {
       <div>
         <p
           className="text-[12px] font-bold uppercase tracking-[0.18em]"
-          style={{ color: '#AABFB2' }}
+          style={{ color: "#AABFB2" }}
         >
           From source to sense
         </p>
@@ -146,7 +142,7 @@ function AuthQuotePanel({ register = false }) {
 
           <span
             className="text-xs uppercase tracking-[0.14em]"
-            style={{ color: '#AABFB2' }}
+            style={{ color: "#AABFB2" }}
           >
             Field notes for dense ideas
           </span>
@@ -157,7 +153,7 @@ function AuthQuotePanel({ register = false }) {
       <div className="max-w-[650px]">
         <div
           className="mb-8 h-px w-16"
-          style={{ backgroundColor: '#789082' }}
+          style={{ backgroundColor: "#789082" }}
         />
 
         <blockquote
@@ -168,32 +164,29 @@ function AuthQuotePanel({ register = false }) {
             tracking-[-0.045em]
           "
         >
-          “The best explanation doesn’t make the idea smaller. It makes the
-          path to it clearer.”
+          "The best explanation doesn't make the idea smaller. It makes the path
+          to it clearer."
         </blockquote>
 
         <p
           className="mt-10 max-w-md text-[15px] leading-7"
-          style={{ color: '#AFC0B6' }}
+          style={{ color: "#AFC0B6" }}
         >
           {register
-            ? 'Build your own field guide for understanding dense ideas, unfamiliar terms, and technical language.'
-            : 'Return to your explanations, field notes, and saved terms whenever a difficult idea needs another look.'}
+            ? "Build your own field guide for understanding dense ideas, unfamiliar terms, and technical language."
+            : "Return to your explanations, field notes, and saved terms whenever a difficult idea needs another look."}
         </p>
       </div>
 
       {/* Bottom */}
       <div className="flex items-end justify-between gap-6">
-        <p
-          className="text-sm"
-          style={{ color: '#91AA9C' }}
-        >
+        <p className="text-sm" style={{ color: "#91AA9C" }}>
           Unpack AI · Field notes for dense ideas
         </p>
 
         <span
           className="hidden text-xs uppercase tracking-[0.16em] xl:block"
-          style={{ color: '#789082' }}
+          style={{ color: "#789082" }}
         >
           2026
         </span>
@@ -210,10 +203,7 @@ export function AuthFrame({
   register = false,
 }) {
   return (
-    <main
-      className="min-h-screen"
-      style={{ backgroundColor: COLORS.cream }}
-    >
+    <main className="min-h-screen" style={{ backgroundColor: COLORS.cream }}>
       <div className="grid min-h-screen lg:grid-cols-2">
         {/* LEFT — AUTH */}
         <section
@@ -230,7 +220,6 @@ export function AuthFrame({
           "
           style={{ color: COLORS.greenText }}
         >
-          
           {/* Form content */}
           <div
             className="
@@ -296,10 +285,7 @@ export function AuthFrame({
               style={{ backgroundColor: COLORS.border }}
             />
 
-            <p
-              className="text-center text-xs"
-              style={{ color: COLORS.muted }}
-            >
+            <p className="text-center text-xs" style={{ color: COLORS.muted }}>
               Unpack AI · Field notes for dense ideas
             </p>
           </div>
@@ -313,33 +299,51 @@ export function AuthFrame({
 }
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, resendOtp } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resending, setResending] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
 
-    setError('');
+    setNeedsVerification(false);
+    setError("");
     setLoading(true);
 
     try {
       await login(email, password);
 
       // Keep your existing application flow.
-      navigate('/');
+      navigate("/");
     } catch (err) {
       setError(
         err.response?.data?.error ||
           err.response?.data?.message ||
-          'Unable to log in. Please check your credentials.'
+          "Unable to log in. Please check your credentials.",
       );
+      if (err.response?.status === 403) {
+        setNeedsVerification(true);
+      }
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleGoVerify() {
+    setResending(true);
+    try {
+      await resendOtp(email);
+    } catch {
+      // Verify page has its own resend button as a fallback
+    } finally {
+      setResending(false);
+      navigate("/verify-otp", { state: { email } });
     }
   }
 
@@ -367,19 +371,28 @@ export default function Login() {
             text-sm
           "
           style={{
-            backgroundColor: '#FFF0EB',
-            borderColor: '#FFC9BA',
-            color: '#A63D22',
+            backgroundColor: "#FFF0EB",
+            borderColor: "#FFC9BA",
+            color: "#A63D22",
           }}
         >
-          {error}
+          <p>{error}</p>
+
+          {needsVerification && (
+            <button
+              type="button"
+              onClick={handleGoVerify}
+              disabled={resending}
+              className="mt-2 font-bold underline decoration-2 underline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              style={{ color: "#A63D22" }}
+            >
+              {resending ? "Sending a new code..." : "Verify your email now"}
+            </button>
+          )}
         </div>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        className="mt-9 space-y-6"
-      >
+      <form onSubmit={handleSubmit} className="mt-9 space-y-6">
         <Field
           id="email"
           label="Email"
@@ -431,9 +444,7 @@ export default function Login() {
             color: COLORS.white,
           }}
         >
-          <span>
-            {loading ? 'Opening workspace…' : 'Log in'}
-          </span>
+          <span>{loading ? "Opening workspace…" : "Log in"}</span>
 
           <ArrowRight
             size={18}
@@ -447,7 +458,7 @@ export default function Login() {
         className="mt-7 text-center text-[15px]"
         style={{ color: COLORS.muted }}
       >
-        No account yet?{' '}
+        No account yet?{" "}
         <Link
           to="/register"
           className="

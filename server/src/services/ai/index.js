@@ -1,15 +1,16 @@
 // AI service layer: builds the prompt, calls whichever provider is configured,
 // and validates the response against the schema the frontend expects.
 // Swap providers by changing AI_PROVIDER in .env - no other code needs to change.
-import { callClaude } from './providers/claudeProvider.js';
-import { callOpenAI } from './providers/openaiProvider.js';
-import { callGemini } from './providers/geminiProvider.js';
-import { AppError } from '../../middleware/errorHandler.js';
+import { callClaude } from "./providers/claudeProvider.js";
+import { callOpenAI } from "./providers/openaiProvider.js";
+import { callGemini } from "./providers/geminiProvider.js";
+import { AppError } from "../../middleware/errorHandler.js";
 
 const SYSTEM_PROMPT = `You are Unpack AI, an assistant that explains complex, jargon-heavy text in clear language.
 You will be given a piece of text, a target explanation LEVEL, and a PURPOSE.
 Respond with ONLY a JSON object (no markdown fences, no commentary) matching exactly this shape:
 {
+  "title": "a short descriptive title (4-8 words) summarizing what this text is about, written like a conversation title, e.g. 'JWT authentication flow explained'",
   "simple_meaning": "a plain-language summary of the text, tailored to the level and purpose",
   "jargon_terms": [{ "term": "string", "meaning": "string" }],
   "context": "why this text matters / the context it sits in",
@@ -29,21 +30,26 @@ function buildUserPrompt({ inputText, level, purpose }) {
 }
 
 async function callProvider(systemPrompt, userPrompt) {
-  const provider = (process.env.AI_PROVIDER || 'claude').toLowerCase();
+  const provider = (process.env.AI_PROVIDER || "claude").toLowerCase();
 
-  if (provider === 'claude') return callClaude(systemPrompt, userPrompt);
-  if (provider === 'openai') return callOpenAI(systemPrompt, userPrompt);
-  if (provider === 'gemini') return callGemini(systemPrompt, userPrompt);
+  if (provider === "claude") return callClaude(systemPrompt, userPrompt);
+  if (provider === "openai") return callOpenAI(systemPrompt, userPrompt);
+  if (provider === "gemini") return callGemini(systemPrompt, userPrompt);
 
-  throw new AppError(`Unknown AI_PROVIDER "${provider}". Use "claude", "openai", or "gemini".`, 500);
+  throw new AppError(
+    `Unknown AI_PROVIDER "${provider}". Use "claude", "openai", or "gemini".`,
+    500,
+  );
 }
 
 function buildChatPrompt({ explanation, history, question }) {
   const { input_text, level, purpose, ai_response } = explanation;
 
   const historyText = history.length
-    ? history.map((turn) => `Q: ${turn.question}\nA: ${turn.answer}`).join('\n\n')
-    : '(no follow-up questions yet)';
+    ? history
+        .map((turn) => `Q: ${turn.question}\nA: ${turn.answer}`)
+        .join("\n\n")
+    : "(no follow-up questions yet)";
 
   return [
     `LEVEL: ${level}`,
@@ -52,26 +58,42 @@ function buildChatPrompt({ explanation, history, question }) {
     `ORIGINAL EXPLANATION:\n${ai_response.simple_meaning}`,
     `CONVERSATION SO FAR:\n${historyText}`,
     `NEW QUESTION: ${question}`,
-  ].join('\n\n');
+  ].join("\n\n");
 }
 
 function parseAndValidate(raw) {
   let parsed;
   try {
-    const cleaned = raw.trim().replace(/^```json\s*|```$/g, '');
+    const cleaned = raw.trim().replace(/^```json\s*|```$/g, "");
     parsed = JSON.parse(cleaned);
   } catch {
-    throw new AppError('AI response was not valid JSON. Please try again.', 502);
+    throw new AppError(
+      "AI response was not valid JSON. Please try again.",
+      502,
+    );
   }
 
-  const required = ['simple_meaning', 'jargon_terms', 'context', 'examples', 'relevance'];
+  const required = [
+    "title",
+    "simple_meaning",
+    "jargon_terms",
+    "context",
+    "examples",
+    "relevance",
+  ];
   for (const key of required) {
     if (!(key in parsed)) {
-      throw new AppError(`AI response missing "${key}". Please try again.`, 502);
+      throw new AppError(
+        `AI response missing "${key}". Please try again.`,
+        502,
+      );
     }
   }
   if (!Array.isArray(parsed.jargon_terms) || !Array.isArray(parsed.examples)) {
-    throw new AppError('AI response had an unexpected shape. Please try again.', 502);
+    throw new AppError(
+      "AI response had an unexpected shape. Please try again.",
+      502,
+    );
   }
   return parsed;
 }
@@ -90,7 +112,7 @@ export async function answerFollowUp({ explanation, history, question }) {
   const answer = await callProvider(CHAT_SYSTEM_PROMPT, prompt);
 
   if (!answer || !answer.trim()) {
-    throw new AppError('AI returned an empty answer. Please try again.', 502);
+    throw new AppError("AI returned an empty answer. Please try again.", 502);
   }
   return answer.trim();
 }

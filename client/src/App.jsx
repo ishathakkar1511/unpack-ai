@@ -9,6 +9,7 @@ import History from './pages/History.jsx';
 import SavedTerms from './pages/SavedTerms.jsx';
 import Home from './pages/Home.jsx';
 import ExplanationChat from './pages/ExpanationChat.jsx';
+import VerifyOtp from './pages/VerifyOtp.jsx';
 
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/verify-otp" element={<VerifyOtp />} />
             <Route path="/workspace" element={<ProtectedRoute><Workspace /></ProtectedRoute>} />
             <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
             <Route path="/saved-terms" element={<ProtectedRoute><SavedTerms /></ProtectedRoute>} />

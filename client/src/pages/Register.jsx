@@ -30,10 +30,11 @@ export default function Register() {
     setLoading(true);
 
     try {
-      await register(name, email, password);
+            await register(name, email, password);
 
-      // Keep your existing registration flow.
-      navigate('/workspace');
+      // Account is created but unverified - send them to enter the code
+      // that was just emailed, instead of straight into the workspace.
+      navigate('/verify-otp', { state: { email } });
     } catch (err) {
       setError(
         err.response?.data?.error ||
@@ -145,7 +146,7 @@ export default function Register() {
           }}
         >
           <span>
-            {loading ? 'Creating account…' : 'Create account'}
+            {loading ? 'Sending OTP…' : 'Continue'}
           </span>
 
           <ArrowRight

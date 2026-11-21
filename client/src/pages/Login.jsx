@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -301,6 +301,7 @@ export function AuthFrame({
 export default function Login() {
   const { login, resendOtp } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -359,6 +360,20 @@ export default function Login() {
       }
       copy="Your explanations, field notes, and saved terms are waiting."
     >
+      {location.state?.resetSuccess && !error && (
+        <div
+          role="status"
+          className="mt-7 rounded-[9px] border px-4 py-3 text-sm"
+          style={{
+            backgroundColor: "#E7EEE8",
+            borderColor: "#CDE0CE",
+            color: "#2F5D3A",
+          }}
+        >
+          Password updated. Log in with your new password.
+        </div>
+      )}
+
       {error && (
         <div
           role="alert"
@@ -413,6 +428,16 @@ export default function Login() {
           minLength={8}
           placeholder=""
         />
+
+        <div className="-mt-2 text-right">
+          <Link
+            to="/forgot-password"
+            className="text-[14px] font-semibold underline decoration-2 underline-offset-4 transition-colors"
+            style={{ color: COLORS.muted, textDecorationColor: COLORS.orange }}
+          >
+            Forgot password?
+          </Link>
+        </div>
 
         <button
           type="submit"

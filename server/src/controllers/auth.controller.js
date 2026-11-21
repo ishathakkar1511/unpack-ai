@@ -4,7 +4,7 @@ import { signToken } from '../utils/jwt.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { isNonEmptyString, isValidEmail } from '../utils/validate.js';
 import { generateOtp, hashOtp, compareOtp, otpExpiryDate, MAX_OTP_ATTEMPTS } from '../utils/otp.js';
-import { sendOtpEmail } from '../services/email.js';
+import { sendOtpEmail, sendPasswordResetEmail } from '../services/email.js';
 
 async function issueAndSendOtp(userId, email) {
   const code = generateOtp();
@@ -121,6 +121,78 @@ export async function resendOtp(req, res, next) {
 
     await issueAndSendOtp(user.id, user.email);
     res.json({ message: 'A new verification code has been sent.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function forgotPassword(req, res, next) {
+  try {
+    const { email } = req.body;
+    if (!isValidEmail(email)) throw new AppError('A valid email is required.');
+
+    const userResult = await pool.query('SELECT id, email FROM users WHERE email = $1', [email.toLowerCase()]);
+    const user = userResult.rows[0];
+
+    // Always respond the same way whether or not the account exists -
+    // prevents this endpoint being used to check which emails are registered.
+    if (user) {
+      const code = generateOtp();
+      const codeHash = await hashOtp(code);
+      await pool.query(
+        `INSERT INTO otp_codes (user_id, code_hash, purpose, expires_at)
+         VALUES ($1, $2, 'password_reset', $3)`,
+        [user.id, codeHash, otpExpiryDate()]
+      );
+      await sendPasswordResetEmail(user.email, code);
+    }
+
+    res.json({ message: 'If an account exists for that email, a reset code has been sent.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resetPassword(req, res, next) {
+  try {
+    const { email, code, newPassword } = req.body;
+    if (!isValidEmail(email)) throw new AppError('A valid email is required.');
+    if (!isNonEmptyString(code, 10)) throw new AppError('A reset code is required.');
+    if (!isNonEmptyString(newPassword) || newPassword.length < 8) {
+      throw new AppError('Password must be at least 8 characters.');
+    }
+
+    const userResult = await pool.query('SELECT id FROM users WHERE email = $1', [email.toLowerCase()]);
+    const user = userResult.rows[0];
+    if (!user) throw new AppError('Invalid or expired code.', 400);
+
+    const otpResult = await pool.query(
+      `SELECT id, code_hash, expires_at, attempts FROM otp_codes
+       WHERE user_id = $1 AND purpose = 'password_reset' AND used_at IS NULL
+       ORDER BY created_at DESC LIMIT 1`,
+      [user.id]
+    );
+    const otp = otpResult.rows[0];
+    if (!otp) throw new AppError('No active reset code. Please request a new one.', 400);
+
+    if (new Date(otp.expires_at) < new Date()) {
+      throw new AppError('This code has expired. Please request a new one.', 400);
+    }
+    if (otp.attempts >= MAX_OTP_ATTEMPTS) {
+      throw new AppError('Too many incorrect attempts. Please request a new code.', 429);
+    }
+
+    const valid = await compareOtp(code.trim(), otp.code_hash);
+    if (!valid) {
+      await pool.query('UPDATE otp_codes SET attempts = attempts + 1 WHERE id = $1', [otp.id]);
+      throw new AppError('Incorrect code. Please try again.', 400);
+    }
+
+    const newHash = await bcrypt.hash(newPassword, 10);
+    await pool.query('UPDATE otp_codes SET used_at = now() WHERE id = $1', [otp.id]);
+    await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [newHash, user.id]);
+
+    res.json({ message: 'Password updated. You can now log in.' });
   } catch (err) {
     next(err);
   }

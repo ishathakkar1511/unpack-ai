@@ -1,6 +1,8 @@
 import { pool } from '../config/db.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { isNonEmptyString } from '../utils/validate.js';
+import { indexSavedTermInBackground } from '../services/searchIndex.js';
+import { logTermSaved } from '../services/usageEvents.js';
 
 export async function createSavedTerm(req, res, next) {
   try {
@@ -13,6 +15,10 @@ export async function createSavedTerm(req, res, next) {
        VALUES ($1, $2, $3, $4) RETURNING *`,
       [req.user.id, explanation_id || null, term.trim(), meaning.trim()]
     );
+
+    indexSavedTermInBackground(result.rows[0]);
+
+    logTermSaved(result.rows[0]);
 
     res.status(201).json({ saved_term: result.rows[0] });
   } catch (err) {

@@ -7,6 +7,8 @@ import explanationsRoutes from './routes/explanations.routes.js';
 import savedTermsRoutes from './routes/savedTerms.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import documentsRoutes from './routes/documents.routes.js';
+import analyticsRoutes from './routes/analytics.routes.js';
+import searchRoutes from './routes/search.routes.js';
 
 dotenv.config();
 
@@ -29,6 +31,8 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/explanations', explanationsRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/search', searchRoutes);
 app.use('/api/saved-terms', savedTermsRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));

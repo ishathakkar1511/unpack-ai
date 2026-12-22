@@ -5,6 +5,7 @@ import { callClaude } from "./providers/claudeProvider.js";
 import { callOpenAI } from "./providers/openaiProvider.js";
 import { callGemini } from "./providers/geminiProvider.js";
 import { AppError } from "../../middleware/errorHandler.js";
+import { TOPICS, normalizeTopic } from "../../utils/topics.js";
 
 const SYSTEM_PROMPT = `You are Unpack AI, an assistant that explains complex, jargon-heavy text in clear language.
 You will be given a piece of text, a target explanation LEVEL, and a PURPOSE.
@@ -15,7 +16,8 @@ Respond with ONLY a JSON object (no markdown fences, no commentary) matching exa
   "jargon_terms": [{ "term": "string", "meaning": "string" }],
   "context": "why this text matters / the context it sits in",
   "examples": ["a concrete example or analogy", "..."],
-  "relevance": "how this is practically useful to someone with the given purpose"
+  "relevance": "how this is practically useful to someone with the given purpose",
+  "topic": "the single best-fitting subject area, written EXACTLY as it appears in this list: ${TOPICS.join(', ')}"
 }
 Adjust vocabulary and depth to the LEVEL (Beginner, Intermediate, Developer, Expert) and tailor emphasis to the PURPOSE
 (General Understanding, Study, Interview Preparation, Project Learning). Include 2-6 jargon_terms and 1-3 examples.`;
@@ -95,6 +97,9 @@ function parseAndValidate(raw) {
       502,
     );
   }
+
+  parsed.topic = normalizeTopic(parsed.topic);
+
   return parsed;
 }
 

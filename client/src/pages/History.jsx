@@ -2,12 +2,18 @@ import { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import api from "../api/client.js";
 import ExplanationResult from "../components/ExplanationResult.jsx";
+import SearchBar from "../components/SearchBar.jsx";
+import useKnowledgeSearch from "../hooks/useKnowledgeSearch.js";
 
 export default function History() {
   const [items, setItems] = useState([]);
   const [openId, setOpenId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Search state. Keep these two lines ABOVE the "if (loading)" return below.
+  const search = useKnowledgeSearch("history");
+  const displayItems = search.results ?? items;
 
   useEffect(() => {
     async function loadHistory() {
@@ -36,6 +42,7 @@ export default function History() {
       await api.delete(`/explanations/${id}`);
 
       setItems((prev) => prev.filter((item) => item.id !== id));
+      search.removeResult(id);
 
       if (openId === id) {
         setOpenId(null);
@@ -91,6 +98,37 @@ export default function History() {
         </section>
 
         {/* =====================================================
+            SEARCH
+        ===================================================== */}
+
+        <div className="mt-10">
+          <SearchBar
+            value={search.query}
+            onChange={search.setQuery}
+            onSubmit={search.run}
+            onClear={search.clear}
+            searching={search.searching}
+            hasResults={search.results !== null}
+            placeholder="Search by meaning, e.g. “how login tokens work”"
+          />
+
+          {search.error && (
+            <p role="alert" className="mt-3 text-sm text-[#9B351F]">
+              {search.error}
+            </p>
+          )}
+
+          {search.results !== null && (
+            <p className="mt-3 text-sm text-[#496A5D]">
+              {search.results.length} result
+              {search.results.length === 1 ? "" : "s"} for “{search.searchedQuery}”
+              {!search.semantic &&
+                " · meaning search is unavailable right now, showing keyword matches only"}
+            </p>
+          )}
+        </div>
+
+        {/* =====================================================
             ERROR
         ===================================================== */}
 
@@ -108,18 +146,22 @@ export default function History() {
         ===================================================== */}
 
         <section className="mt-12 border-y-2 border-[#0F3B2A]">
-          {items.length === 0 ? (
+          {displayItems.length === 0 ? (
             <div className="py-20 text-center">
               <p className="text-lg font-semibold text-[#0F3B2A]">
-                No explanations yet.
+                {search.results !== null
+                  ? "No matching explanations."
+                  : "No explanations yet."}
               </p>
 
               <p className="mt-2 text-sm text-[#60766B]">
-                Go to your workspace and unpack something complex.
+                {search.results !== null
+                  ? "Try different words, or clear the search to see everything."
+                  : "Go to your workspace and unpack something complex."}
               </p>
             </div>
           ) : (
-            items.map((item, index) => {
+            displayItems.map((item, index) => {
               const isOpen = openId === item.id;
 
               const formattedIndex = String(index + 1).padStart(2, "0");
@@ -149,6 +191,10 @@ export default function History() {
                         {item.purpose}
                         {" · "}
                         {formatDate(item.created_at)}
+                        {item.match &&
+                          item.match !== "keyword" &&
+                          item.similarity != null &&
+                          ` · ${Math.round(item.similarity * 100)}% match`}
                       </p>
 
                       <h2 className="mt-3 max-w-[850px] text-[23px] font-bold leading-[1.45] tracking-[-0.02em] text-[#0F3B2A] sm:text-[24px]">

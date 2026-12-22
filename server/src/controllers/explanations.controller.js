@@ -1,7 +1,9 @@
 import { pool } from "../config/db.js";
 import { generateExplanation } from "../services/ai/index.js";
 import { AppError } from "../middleware/errorHandler.js";
+import { indexExplanationInBackground } from "../services/searchIndex.js";
 import { isNonEmptyString, LEVELS, PURPOSES } from "../utils/validate.js";
+import { logExplanationCreated } from "../services/usageEvents.js";
 
 export async function createExplanation(req, res, next) {
   try {
@@ -82,7 +84,7 @@ export async function createExplanation(req, res, next) {
       );
     }
 
-    // Save explanation only after AI generation succeeds 
+    // Save explanation only after AI generation succeeds
     const result = await pool.query(
       `INSERT INTO explanations
     (user_id, input_text, level, purpose, ai_response, source_type, source_filename, page_count)
@@ -100,8 +102,13 @@ export async function createExplanation(req, res, next) {
       ],
     );
 
+    const explanation = result.rows[0];
+    indexExplanationInBackground(explanation);
+
+    logExplanationCreated(result.rows[0]);
+
     res.status(201).json({
-      explanation: result.rows[0],
+      explanation,
     });
   } catch (err) {
     next(err);
@@ -131,13 +138,13 @@ export async function listExplanations(req, res, next) {
          ORDER BY created_at DESC
          LIMIT $2
          OFFSET $3`,
-        [req.user.id, limit, offset]
+        [req.user.id, limit, offset],
       ),
       pool.query(
         `SELECT COUNT(*)
          FROM explanations
          WHERE user_id = $1`,
-        [req.user.id]
+        [req.user.id],
       ),
     ]);
 

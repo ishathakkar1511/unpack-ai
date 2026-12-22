@@ -2,6 +2,7 @@ import { pool } from '../config/db.js';
 import { answerFollowUp } from '../services/ai/index.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { isNonEmptyString } from '../utils/validate.js';
+import { logFollowUpAsked } from '../services/usageEvents.js';
 
 async function getOwnedExplanation(explanationId, userId) {
   const result = await pool.query(
@@ -35,6 +36,8 @@ export async function createFollowUp(req, res, next) {
        VALUES ($1, $2, $3, $4) RETURNING id, question, answer, created_at`,
       [explanation.id, req.user.id, question.trim(), answer]
     );
+
+    logFollowUpAsked({ id: inserted.rows[0].id, userId: req.user.id });
 
     res.status(201).json({ follow_up: inserted.rows[0] });
   } catch (err) {

@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { BookMarked, Trash2 } from 'lucide-react';
 import api from '../api/client.js';
+import SearchBar from '../components/SearchBar.jsx';
+import useKnowledgeSearch from '../hooks/useKnowledgeSearch.js';
 
 export default function SavedTerms() {
   const [terms, setTerms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const search = useKnowledgeSearch('terms');
+  const displayTerms = search.results ?? terms;
 
   useEffect(() => {
     async function loadTerms() {
@@ -29,6 +34,7 @@ export default function SavedTerms() {
       setTerms((prev) =>
         prev.filter((term) => term.id !== id)
       );
+      search.removeResult(id);
     } catch {
       setError('Could not delete this term. Please try again.');
     }
@@ -112,6 +118,38 @@ export default function SavedTerms() {
 
 
         {/* =====================================================
+            SEARCH
+        ===================================================== */}
+
+        <div className="mt-10">
+          <SearchBar
+            value={search.query}
+            onChange={search.setQuery}
+            onSubmit={search.run}
+            onClear={search.clear}
+            searching={search.searching}
+            hasResults={search.results !== null}
+            placeholder="Search your terms by meaning, e.g. “keeping a user logged in”"
+          />
+
+          {search.error && (
+            <p role="alert" className="mt-3 text-sm text-[#9B351F]">
+              {search.error}
+            </p>
+          )}
+
+          {search.results !== null && (
+            <p className="mt-3 text-sm text-[#496A5D]">
+              {search.results.length} result
+              {search.results.length === 1 ? '' : 's'} for “{search.searchedQuery}”
+              {!search.semantic &&
+                ' · meaning search is unavailable right now, showing keyword matches only'}
+            </p>
+          )}
+        </div>
+
+
+        {/* =====================================================
             ERROR MESSAGE
         ===================================================== */}
 
@@ -133,7 +171,7 @@ export default function SavedTerms() {
 
           {/* EMPTY STATE */}
 
-          {terms.length === 0 ? (
+          {displayTerms.length === 0 ? (
             <div className="py-20 text-center">
 
               <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#E5EDE3] text-[#496A5D]">
@@ -141,18 +179,21 @@ export default function SavedTerms() {
               </div>
 
               <h2 className="mt-5 text-xl font-bold text-[#0F3B2A]">
-                No saved terms yet
+                {search.results !== null
+                  ? 'No matching terms'
+                  : 'No saved terms yet'}
               </h2>
 
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#60766B]">
-                Save useful terms from any explanation and they'll appear
-                here in your personal glossary.
+                {search.results !== null
+                  ? 'Try different words, or clear the search to see everything.'
+                  : "Save useful terms from any explanation and they'll appear here in your personal glossary."}
               </p>
 
             </div>
           ) : (
 
-            terms.map((term, index) => {
+            displayTerms.map((term, index) => {
 
               const formattedIndex = String(index + 1).padStart(
                 2,
@@ -183,6 +224,10 @@ export default function SavedTerms() {
 
                       <p className="mt-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#60766B]">
                         {term.category || 'Saved knowledge'}
+                        {term.match &&
+                          term.match !== 'keyword' &&
+                          term.similarity != null &&
+                          ` · ${Math.round(term.similarity * 100)}% match`}
                       </p>
                     </div>
 
